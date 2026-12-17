@@ -59,7 +59,7 @@ const WHEEL = [
 ];
 const SPIN_MS = 4200;
 
-function RewardWheel({ theme, rot }) {
+function RewardWheel({ theme, rot, win }) {
   const c = 120, r = 112, n = WHEEL.length, step = 360 / n;
   const pt = (deg, rad) => [c + rad * Math.sin(deg * Math.PI / 180), c - rad * Math.cos(deg * Math.PI / 180)];
   const fills = [theme.accent, theme.accent2, theme.accent3, theme.accent2, theme.accent, theme.accent3];
@@ -81,7 +81,8 @@ function RewardWheel({ theme, rot }) {
             const [x2, y2] = pt(i * step + step / 2, r);
             return (
               <g key={i}>
-                <path d={`M${c},${c} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} Z`} fill={fills[i]} stroke="#fff" strokeWidth="2"/>
+                <path d={`M${c},${c} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} Z`} fill={fills[i]} stroke="#fff" strokeWidth="2"
+                  style={{ opacity: win !== null && win !== i ? 0.35 : 1, transition: 'opacity 0.5s' }}/>
                 <g transform={`rotate(${i * step} ${c} ${c})`}>
                   <text x={c} y={c - r * 0.62} textAnchor="middle" fill="#fff" fontSize="20" fontWeight="700" fontFamily={theme.headerFont}>{seg.label}</text>
                   <text x={c} y={c - r * 0.62 + 15} textAnchor="middle" fill="#fff" fontSize="10.5" opacity="0.85" fontFamily={theme.bodyFont}>{seg.sub}</text>
@@ -92,6 +93,36 @@ function RewardWheel({ theme, rot }) {
           <circle cx={c} cy={c} r="16" fill="#fff" stroke={theme.hairline} strokeWidth="2"/>
         </svg>
       </div>
+    </div>
+  );
+}
+
+// Burst of confetti from the wheel; pieces fan out, then fall and fade.
+function Confetti({ theme, originY = 140 }) {
+  const pieces = React.useMemo(() => {
+    const colors = ['#D9B36A', '#A67C3D', theme.accent2, theme.accent, '#E8D9B0', theme.priority];
+    return Array.from({ length: 36 }, (_, i) => {
+      const ang = (Math.PI * 2 * i) / 36 + Math.random() * 0.4;
+      const dist = 90 + Math.random() * 130;
+      return {
+        dx: Math.round(Math.cos(ang) * dist), dy: Math.round(Math.sin(ang) * dist * 0.8 - 40),
+        rot: Math.round((Math.random() - 0.5) * 900), color: colors[i % colors.length],
+        w: 6 + Math.round(Math.random() * 5), h: 9 + Math.round(Math.random() * 6),
+        delay: Math.round(Math.random() * 180), dur: 1800 + Math.round(Math.random() * 900),
+        round: i % 4 === 0,
+      };
+    });
+  }, []);
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '100%', pointerEvents: 'none', overflow: 'hidden', zIndex: 5 }}>
+      {pieces.map((p, i) => (
+        <div key={i} style={{
+          position: 'absolute', left: '50%', top: originY, width: p.w, height: p.round ? p.w : p.h,
+          borderRadius: p.round ? '50%' : 2, background: p.color,
+          '--dx': p.dx + 'px', '--dy': p.dy + 'px', '--rot': p.rot + 'deg',
+          animation: `confettiBurst ${p.dur}ms ${p.delay}ms cubic-bezier(0.2, 0.7, 0.3, 1) both`,
+        }}/>
+      ))}
     </div>
   );
 }
@@ -281,7 +312,8 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
         )}
 
         {stage === 'spin' && (
-          <div style={{ padding: '18px 24px 26px', textAlign: 'center' }}>
+          <div style={{ padding: '18px 24px 26px', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+            {spin.phase === 'done' && <Confetti theme={theme} originY={190}/>}
             <div style={{
               fontSize: 11, color: theme.accent, letterSpacing: 1, fontWeight: 700,
               fontFamily: theme.bodyFont, marginBottom: 6,
@@ -289,17 +321,31 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             <div style={{
               fontFamily: theme.headerFont, fontSize: 22, fontWeight: 600, color: theme.ink,
               letterSpacing: -0.3, marginBottom: 14,
-            }}>{spin.phase === 'done' ? (bonus.pts ? `You won ${bonus.label} points` : `You won ${bonus.prize}`) : 'Spin for a reward'}</div>
+            }}>{spin.phase === 'done' ? 'Congratulations!' : 'Spin for a reward'}</div>
 
-            <RewardWheel theme={theme} rot={spin.rot}/>
+            <RewardWheel theme={theme} rot={spin.rot} win={spin.phase === 'done' ? spin.idx : null}/>
 
-            <div style={{ minHeight: 44, margin: '10px 0 14px', fontFamily: theme.bodyFont, fontSize: 13.5, color: theme.inkMuted, lineHeight: 1.45 }}>
-              {spin.phase === 'idle' && 'Points, instant prizes and double-point boosts. One spin per challenge.'}
-              {spin.phase === 'spinning' && 'Spinning…'}
-              {spin.phase === 'done' && (bonus.pts
-                ? <>Added to your {basePts} challenge points. <b style={{ color: theme.ink }}>+{totalPts} in total.</b></>
-                : <>Saved to your rewards, with your <b style={{ color: theme.ink }}>{basePts} challenge points</b>.</>)}
-            </div>
+            {spin.phase !== 'done' && (
+              <div style={{ minHeight: 44, margin: '10px 0 14px', fontFamily: theme.bodyFont, fontSize: 13.5, color: theme.inkMuted, lineHeight: 1.45 }}>
+                {spin.phase === 'idle' ? 'Points, instant prizes and double-point boosts. One spin per challenge.' : 'Spinning…'}
+              </div>
+            )}
+            {spin.phase === 'done' && (
+              <div style={{
+                margin: '6px 0 14px', padding: '14px 16px', borderRadius: 16, color: '#fff',
+                background: 'linear-gradient(135deg, #A67C3D 0%, #D9B36A 55%, #A67C3D 100%)',
+                animation: 'pop 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both, glow 2s ease-in-out 0.6s infinite',
+                fontFamily: theme.bodyFont,
+              }}>
+                <div style={{ fontSize: 11, letterSpacing: 1.2, fontWeight: 700, opacity: 0.9, marginBottom: 2 }}>YOU WON</div>
+                <div style={{ fontFamily: theme.headerFont, fontSize: 30, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.1 }}>
+                  {bonus.pts ? `${bonus.label} points` : bonus.label === 'Coffee' ? 'A free coffee' : 'Double points'}
+                </div>
+                <div style={{ fontSize: 12.5, opacity: 0.95, marginTop: 4 }}>
+                  {bonus.pts ? `${totalPts} points in total with your challenge score` : bonus.prize.charAt(0).toUpperCase() + bonus.prize.slice(1)}
+                </div>
+              </div>
+            )}
 
             <button onClick={() => spin.phase === 'idle' ? startSpin() : spin.phase === 'done' && onStageChange('complete')}
               disabled={spin.phase === 'spinning'}

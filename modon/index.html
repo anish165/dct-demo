@@ -32,6 +32,15 @@
     60%  { transform: scale(1.08); opacity: 1; }
     100% { transform: scale(1); }
   }
+  @keyframes confettiBurst {
+    0%   { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+    45%  { transform: translate(var(--dx), var(--dy)) scale(1) rotate(calc(var(--rot) * 0.5)); opacity: 1; }
+    100% { transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 190px)) scale(1) rotate(var(--rot)); opacity: 0; }
+  }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 10px 30px rgba(166,124,61,0.35); }
+    50%     { box-shadow: 0 10px 44px rgba(166,124,61,0.65); }
+  }
   @keyframes pulse {
     0%,100% { transform: scale(1);   opacity: 0.7; }
     50%     { transform: scale(1.15); opacity: 1; }

@@ -470,7 +470,7 @@ function LearningScreen({ theme, persona, onOpenLesson, isNewUser }) {
           background: 'rgba(255,255,255,0.22)', fontSize: 12, fontWeight: 600,
           fontFamily: theme.bodyFont,
         }}>
-          <Icon name="play" size={10} color="#fff"/> Start · earn 25 pts
+          <Icon name="play" size={10} color="#fff"/> Start · spin to win
         </div>
       </div>
 

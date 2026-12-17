@@ -162,7 +162,7 @@ function WeeklyQuizBanner({ theme, onNav }) {
           <div style={{ flex: 1 }}/>
           <div style={{
             fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: theme.bodyFont,
-          }}>500 pts</div>
+          }}>Spin to win</div>
         </div>
 
         <div style={{
