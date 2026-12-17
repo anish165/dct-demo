@@ -376,7 +376,7 @@ const TOUR_SLIDES = [
     id: 'feed',
     kicker: '02 · Communicate',
     title: 'Know before your guests ask.',
-    body: 'Priority alerts, the daily MODON Minute and the weekly Authentically Modon moment land straight in your feed.',
+    body: 'Priority alerts, the daily MODON Minute and the weekly Authentically Modon moment land straight on your Home screen.',
     scene: 'skyline',
     cta: 'Next',
   },

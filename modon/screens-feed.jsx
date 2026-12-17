@@ -1,6 +1,6 @@
-// screens-feed.jsx — the main feed screen
+// screens-feed.jsx — feed cards and filters, rendered inside Home
 
-function FeedHeader({ theme, persona, filter, setFilter, unseen }) {
+function FeedFilters({ theme, filter, setFilter }) {
   const tabs = [
     { id: 'all', label: 'All' },
     { id: 'learning', label: 'Learn' },
@@ -10,72 +10,23 @@ function FeedHeader({ theme, persona, filter, setFilter, unseen }) {
   ];
   return (
     <div style={{
-      position: 'sticky', top: 0, zIndex: 10,
-      background: theme.appBg,
-      paddingTop: 54,
+      display: 'flex', gap: 8, padding: '0 20px 12px',
+      overflowX: 'auto', scrollbarWidth: 'none',
     }}>
-      {/* top row */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        padding: '8px 20px 10px',
-      }}>
-        <div style={{
-          fontFamily: theme.headerFont, fontSize: 28, fontWeight: 600,
-          color: theme.ink, letterSpacing: -0.5, flex: 1, lineHeight: 1,
-        }}>Feed</div>
-        <button style={{
-          width: 36, height: 36, borderRadius: 18, border: 'none',
-          background: theme.surface, color: theme.ink,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          position: 'relative', cursor: 'pointer',
-          boxShadow: `0 1px 2px ${theme.hairline}`,
-        }}>
-          <Icon name="search" size={17} color={theme.ink}/>
-        </button>
-        <button style={{
-          width: 36, height: 36, borderRadius: 18, border: 'none',
-          background: theme.surface, color: theme.ink,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          position: 'relative', cursor: 'pointer',
-          boxShadow: `0 1px 2px ${theme.hairline}`,
-        }}>
-          <Icon name="bell" size={17} color={theme.ink}/>
-          {unseen > 0 && (
-            <div style={{
-              position: 'absolute', top: 4, right: 4,
-              minWidth: 14, height: 14, borderRadius: 7,
-              background: theme.priority, color: '#fff',
-              fontSize: 9, fontWeight: 700,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: '0 3px',
-            }}>{unseen}</div>
-          )}
-        </button>
-      </div>
-
-      {/* tab row */}
-      <div style={{
-        display: 'flex', gap: 8, padding: '0 20px 12px',
-        overflowX: 'auto', scrollbarWidth: 'none',
-      }}>
-        {tabs.map(t => {
-          const on = filter === t.id;
-          return (
-            <button key={t.id} onClick={() => setFilter(t.id)} style={{
-              padding: '7px 14px', borderRadius: 99,
-              border: 'none', whiteSpace: 'nowrap',
-              background: on ? theme.ink : theme.surface,
-              color: on ? theme.surface : theme.ink,
-              fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              fontFamily: theme.bodyFont,
-              boxShadow: on ? 'none' : `0 1px 2px ${theme.hairline}`,
-            }}>{t.label}</button>
-          );
-        })}
-      </div>
-
-      {/* hairline under header */}
-      <div style={{ height: 1, background: theme.hairline }}/>
+      {tabs.map(t => {
+        const on = filter === t.id;
+        return (
+          <button key={t.id} onClick={() => setFilter(t.id)} style={{
+            padding: '7px 14px', borderRadius: 99,
+            border: 'none', whiteSpace: 'nowrap',
+            background: on ? theme.ink : theme.surface,
+            color: on ? theme.surface : theme.ink,
+            fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            fontFamily: theme.bodyFont,
+            boxShadow: on ? 'none' : `0 1px 2px ${theme.hairline}`,
+          }}>{t.label}</button>
+        );
+      })}
     </div>
   );
 }
@@ -126,7 +77,8 @@ function AlertCard({ item, theme, onOpen }) {
 function AnnouncementCard({ item, theme, saved, onSave, onOpen }) {
   const imgTone = 'warm';
   const imgLabel = item.image === 'villa' ? 'MODON MINUTE'
-                 : item.image === 'skyline' ? 'AUTHENTICALLY MODON' : 'MODON';
+                 : item.image === 'skyline' ? 'AUTHENTICALLY MODON'
+                 : item.image === 'desert' ? 'REWARDS' : 'MODON';
   return (
     <div style={{
       margin: '14px 16px 0', borderRadius: 18, overflow: 'hidden',
@@ -251,7 +203,7 @@ function LessonCard({ item, theme, onStart }) {
             <Icon name="play" size={11} color="#fff"/> Take the challenge · {item.duration}
           </div>
           <div style={{ fontSize: 12, color: theme.inkMuted, fontFamily: theme.bodyFont }}>
-            <b style={{ color: theme.ink }}>+{item.reward.points} pts</b> · +{item.reward.xp} XP
+            <b style={{ color: theme.ink }}>Spin to win</b>
           </div>
         </div>
       </div>
@@ -343,7 +295,7 @@ function CourseCard({ item, theme, onStart }) {
         </div>
         <PillarChip pillar={item.pillar} theme={theme}/>
       </div>
-      <FeedImage scene={item.scene} src={item.imageUrl} label="THE MODON CODE" tone="sand" height={140} theme={theme}/>
+      <FeedImage scene={item.scene} src={item.imageUrl} label="CX ACADEMY" tone="sand" height={140} theme={theme}/>
       <div style={{ padding: '12px 14px 14px' }}>
         <div style={{
           fontFamily: theme.headerFont, fontSize: 18, fontWeight: 600,
@@ -404,7 +356,7 @@ function BadgeCard({ item, theme }) {
 function FeedList({ theme, persona, filter, savedIds, toggleSave, onNav }) {
   const items = filter === 'all' ? FEED : FEED.filter(i => i.pillar === filter);
   return (
-    <div style={{ paddingBottom: 100 }}>
+    <div>
       {items.map(item => {
         if (item.type === 'alert') return <AlertCard key={item.id} item={item} theme={theme}/>;
         if (item.type === 'lesson') return <LessonCard key={item.id} item={item} theme={theme} onStart={() => onNav('lesson')}/>;
@@ -419,4 +371,4 @@ function FeedList({ theme, persona, filter, savedIds, toggleSave, onNav }) {
   );
 }
 
-Object.assign(window, { FeedHeader, FeedList });
+Object.assign(window, { FeedFilters, FeedList });

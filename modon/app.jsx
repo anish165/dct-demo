@@ -14,7 +14,6 @@ function TabBar({ theme, active, setActive }) {
   const tabs = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'learn', label: 'Learn', icon: 'learn' },
-    { id: 'feed', label: 'Feed', icon: 'feed' },
     { id: 'rewards', label: 'Rewards', icon: 'wallet' },
     { id: 'recognition', label: 'Recognition', icon: 'trophy' },
   ];
@@ -47,7 +46,7 @@ function TabBar({ theme, active, setActive }) {
   );
 }
 
-function HomeScreen({ theme, persona, onNav, isNewUser }) {
+function HomeScreen({ theme, persona, onNav, isNewUser, filter, setFilter, savedIds, toggleSave }) {
   return (
     <div style={{ paddingTop: 54, paddingBottom: 100 }}>
       <div style={{ padding: '10px 20px 0' }}>
@@ -87,41 +86,20 @@ function HomeScreen({ theme, persona, onNav, isNewUser }) {
         </div>
       </div>
 
-      {/* today's priority */}
-      <div style={{ padding: '18px 20px 6px' }}>
-        <div style={{ fontFamily: theme.headerFont, fontSize: 15, fontWeight: 600, color: theme.ink, letterSpacing: -0.1 }}>
-          Today at {persona.venue} · 12 updates
-        </div>
-      </div>
-      <div style={{ padding: '0 16px' }}>
-        {[
-          { title: 'Eid arrivals: briefing at 15:30', sub: 'Today · priority', prio: true },
-          { title: 'MODON Minute: Greet first, with warmth', sub: 'Every shift · pre-shift huddle' },
-          { title: 'Customer chair: close the loop', sub: 'Thu 14:00 · call back two guests' },
-        ].map((x,i) => (
-          <div key={i} onClick={() => onNav('feed')} style={{
-            background: theme.surface, borderRadius: 14, padding: '12px 14px',
-            marginBottom: 8, boxShadow: `0 1px 2px ${theme.hairline}`,
-            display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer',
-          }}>
-            <div style={{
-              width: 8, height: 8, borderRadius: 4,
-              background: x.prio ? theme.priority : theme.accent, flexShrink: 0,
-            }}/>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: theme.ink, fontFamily: theme.bodyFont }}>{x.title}</div>
-              <div style={{ fontSize: 11.5, color: theme.inkMuted, fontFamily: theme.bodyFont }}>{x.sub}</div>
-            </div>
-            <Icon name="chevron-right" size={16} color={theme.inkMuted}/>
-          </div>
-        ))}
-      </div>
+      {/* ── MODON MINUTE / SERVICE TIP ───────────────────────── */}
+      <ServiceTipCard theme={theme}/>
 
       {/* ── WEEKLY QUIZ ──────────────────────────────────────── */}
       <WeeklyQuizBanner theme={theme} onNav={onNav}/>
 
-      {/* ── PRACTICAL SERVICE TIP ────────────────────────────── */}
-      <ServiceTipCard theme={theme}/>
+      {/* ── TODAY AT MODON: feed, deduplicated against the cards above ── */}
+      <div id="home-feed" style={{ padding: '22px 20px 10px' }}>
+        <div style={{ fontFamily: theme.headerFont, fontSize: 17, fontWeight: 600, color: theme.ink, letterSpacing: -0.2 }}>
+          Today at Modon
+        </div>
+      </div>
+      <FeedFilters theme={theme} filter={filter} setFilter={setFilter}/>
+      <FeedList theme={theme} persona={persona} filter={filter} savedIds={savedIds} toggleSave={toggleSave} onNav={onNav}/>
     </div>
   );
 }
@@ -184,7 +162,7 @@ function WeeklyQuizBanner({ theme, onNav }) {
           <div style={{ flex: 1 }}/>
           <div style={{
             fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: theme.bodyFont,
-          }}>500 pts</div>
+          }}>Spin to win</div>
         </div>
 
         <div style={{
@@ -296,7 +274,7 @@ function AppRoot() {
 
   const theme = THEMES[state.theme] || THEMES.modon;
   const persona = PERSONAS[state.persona] || PERSONAS.leila;
-  const [tab, setTab] = React.useState(state.tab || 'feed');
+  const [tab, setTab] = React.useState(state.tab && state.tab !== 'feed' ? state.tab : 'home');
   const [filter, setFilter] = React.useState('all');
   const [savedIds, setSavedIds] = React.useState([]);
   const [lesson, setLesson] = React.useState({ show: false, stage: 'playing' });
@@ -440,7 +418,7 @@ function AppRoot() {
                 } },
                 { label: '2. Learn', fn: () => { setIsNewUser(false); setTab('learn'); } },
                 { label: '3. Earn points', fn: () => { setIsNewUser(false); setLesson({ show: true, stage: 'playing' }); } },
-                { label: '4. Stay updated', fn: () => { setTab('feed'); } },
+                { label: '4. Stay updated', fn: () => { setIsNewUser(false); setTab('home'); setTimeout(() => { const el = document.getElementById('home-feed'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); } },
                 { label: '5. Redeem', fn: () => { setIsNewUser(false); setCoupon(COUPONS[0]); } },
                 { label: '6. Recognise', fn: () => { setIsNewUser(false); setTab('recognition'); } },
                 { label: 'Simulate push', fn: triggerPush },
@@ -496,13 +474,7 @@ function AppRoot() {
                 ) : (
                 <>
                 <div style={{ flex: 1, overflow: 'auto', position: 'relative' }}>
-                  {tab === 'home' && <HomeScreen theme={theme} persona={effectivePersona} onNav={onNav} isNewUser={isNewUser}/>}
-                  {tab === 'feed' && (
-                    <>
-                      <FeedHeader theme={theme} persona={effectivePersona} filter={filter} setFilter={setFilter} unseen={3}/>
-                      <FeedList theme={theme} persona={effectivePersona} filter={filter} savedIds={savedIds} toggleSave={toggleSave} onNav={onNav}/>
-                    </>
-                  )}
+                  {tab === 'home' && <HomeScreen theme={theme} persona={effectivePersona} onNav={onNav} isNewUser={isNewUser} filter={filter} setFilter={setFilter} savedIds={savedIds} toggleSave={toggleSave}/>}
                   {tab === 'learn' && <LearningScreen theme={theme} persona={effectivePersona} onOpenLesson={() => setLesson({ show: true, stage: 'playing' })} isNewUser={isNewUser}/>}
                   {tab === 'recognition' && <RecognitionScreen theme={theme} persona={effectivePersona} onNav={onNav} isNewUser={isNewUser}/>}
                   {tab === 'rewards' && <IncentivesScreen theme={theme} persona={effectivePersona} onRedeem={c => setCoupon(c)} isNewUser={isNewUser}/>}
