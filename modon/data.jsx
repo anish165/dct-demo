@@ -36,6 +36,7 @@ const IMG = {
   olympia: 'assets/olympia.jpg',
 };
 
+// The MODON Minute and the weekly challenge sit above the feed on Home, so they are not repeated here.
 // Feed item types: announcement | lesson | shoutout | alert | course | badge
 // pillars: comms | learning | recognition
 const FEED = [
@@ -50,31 +51,6 @@ const FEED = [
     title: 'Eid arrivals: front office briefing moves to 15:30 today',
     body: 'Expect a surge between 16:00 and 19:00. Early check-in requests: answer yes, then confirm the time before the guest asks again.',
     tag: 'Priority alert',
-  },
-  {
-    id: 'f2',
-    type: 'announcement',
-    pillar: 'comms',
-    author: 'MODON Minute',
-    time: '1h',
-    title: 'Today’s MODON Minute: Greet first, with warmth',
-    body: 'Two minutes in the pre-shift huddle. Who is the first guest you will meet today, and how will you greet them by name?',
-    image: 'villa',
-    scene: 'villa',
-    saved: false,
-    tag: 'Daily ritual',
-  },
-  {
-    id: 'f3',
-    type: 'lesson',
-    pillar: 'learning',
-    author: 'CX Academy',
-    time: '3h',
-    title: 'Weekly Modon Challenge: what would you say?',
-    body: 'A guest asks for something you cannot deliver today. Pick the response that sounds like Modon. Instant feedback.',
-    reward: { points: 25, xp: 10 },
-    duration: '30 sec',
-    tag: 'Modon Code',
   },
   {
     id: 'f4',
@@ -92,8 +68,8 @@ const FEED = [
     pillar: 'learning',
     author: 'CX Academy',
     time: '1d',
-    title: 'New course: The Modon Code',
-    body: '5 values, 3 rituals. Complete it to earn the Authentically Modon badge and 150 points.',
+    title: 'New course assigned: Service recovery',
+    body: 'Turn a complaint into a loyal guest. Four short units, 120 points and a certificate when you finish.',
     scene: 'skyline',
     cta: 'Start course',
     tag: 'Course · New',
@@ -119,6 +95,18 @@ const FEED = [
     title: 'You earned the “Mindful” badge',
     body: 'Spotted three times this quarter for anticipating what a guest needed before they asked. +200 points.',
     tag: 'Badge unlocked',
+  },
+  {
+    id: 'f8',
+    type: 'announcement',
+    pillar: 'incentives',
+    author: 'Rewards',
+    time: '3d',
+    title: 'Double points on every lesson this weekend',
+    body: 'Finish any unit between Friday and Sunday and earn twice the points. Spend them on a stay, a meal or a spa visit.',
+    image: 'desert',
+    scene: 'desert',
+    tag: 'Rewards · Limited time',
   },
 ];
 

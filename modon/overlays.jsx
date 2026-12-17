@@ -48,10 +48,75 @@ function PushToast({ theme, show, onTap, onClose }) {
 }
 
 // ═══ LESSON MODAL — Weekly Modon Challenge scenario quiz → celebration ═══
+// Spin-the-wheel outcomes: weighted, so small point wins are common and the big ones are rare.
+const WHEEL = [
+  { label: '+10', sub: 'points', pts: 10, w: 28 },
+  { label: '+25', sub: 'points', pts: 25, w: 22 },
+  { label: 'Coffee', sub: 'voucher', pts: 0, prize: 'a free coffee at Shoreline Beach Cafe', w: 10 },
+  { label: '+15', sub: 'points', pts: 15, w: 20 },
+  { label: '2x', sub: 'next lesson', pts: 0, prize: 'double points on your next lesson', w: 14 },
+  { label: '+50', sub: 'points', pts: 50, w: 6 },
+];
+const SPIN_MS = 4200;
+
+function RewardWheel({ theme, rot }) {
+  const c = 120, r = 112, n = WHEEL.length, step = 360 / n;
+  const pt = (deg, rad) => [c + rad * Math.sin(deg * Math.PI / 180), c - rad * Math.cos(deg * Math.PI / 180)];
+  const fills = [theme.accent, theme.accent2, theme.accent3, theme.accent2, theme.accent, theme.accent3];
+  return (
+    <div style={{ position: 'relative', width: 240, height: 252, margin: '0 auto' }}>
+      <div style={{
+        position: 'absolute', left: '50%', top: 0, marginLeft: -11, zIndex: 2,
+        width: 0, height: 0, borderLeft: '11px solid transparent', borderRight: '11px solid transparent',
+        borderTop: `20px solid ${theme.ink}`,
+      }}/>
+      <div style={{
+        position: 'absolute', top: 12, left: 0, width: 240, height: 240,
+        transform: `rotate(${rot}deg)`,
+        transition: rot ? `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.7, 0.12, 1)` : 'none',
+      }}>
+        <svg width="240" height="240" viewBox="0 0 240 240">
+          {WHEEL.map((seg, i) => {
+            const [x1, y1] = pt(i * step - step / 2, r);
+            const [x2, y2] = pt(i * step + step / 2, r);
+            return (
+              <g key={i}>
+                <path d={`M${c},${c} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} Z`} fill={fills[i]} stroke="#fff" strokeWidth="2"/>
+                <g transform={`rotate(${i * step} ${c} ${c})`}>
+                  <text x={c} y={c - r * 0.62} textAnchor="middle" fill="#fff" fontSize="20" fontWeight="700" fontFamily={theme.headerFont}>{seg.label}</text>
+                  <text x={c} y={c - r * 0.62 + 15} textAnchor="middle" fill="#fff" fontSize="10.5" opacity="0.85" fontFamily={theme.bodyFont}>{seg.sub}</text>
+                </g>
+              </g>
+            );
+          })}
+          <circle cx={c} cy={c} r="16" fill="#fff" stroke={theme.hairline} strokeWidth="2"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 function LessonModal({ theme, show, stage, onStageChange, onClose }) {
-  const [picked, setPicked] = React.useState(null);
-  React.useEffect(() => { if (show && stage === 'playing') setPicked(null); }, [show, stage]);
+  const [wrong, setWrong] = React.useState([]);     // option indexes already tried
+  const [done, setDone] = React.useState(false);    // answered correctly, or answer revealed after two misses
+  const [spin, setSpin] = React.useState({ phase: 'idle', idx: null, rot: 0 });
+  const timer = React.useRef(null);
+  React.useEffect(() => {
+    if (show && stage === 'playing') {
+      setWrong([]); setDone(false); setSpin({ phase: 'idle', idx: null, rot: 0 });
+    }
+  }, [show, stage]);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
   if (!show) return null;
+
+  const startSpin = () => {
+    if (spin.phase !== 'idle') return;
+    let roll = Math.random() * WHEEL.reduce((t, s) => t + s.w, 0), idx = 0;
+    for (; idx < WHEEL.length - 1; idx++) { roll -= WHEEL[idx].w; if (roll < 0) break; }
+    const jitter = Math.random() * 30 - 15;
+    setSpin({ phase: 'spinning', idx, rot: 360 * 5 - idx * (360 / WHEEL.length) + jitter });
+    timer.current = setTimeout(() => setSpin(sp => ({ ...sp, phase: 'done' })), SPIN_MS + 150);
+  };
 
   const options = [
     { k: 'A', label: 'Check-in is at 14:00. I can store your bags.', correct: false },
@@ -59,8 +124,17 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
     { k: 'C', label: 'Let me ask my manager and come back to you.', correct: false },
     { k: 'D', label: 'I will try my best to get it ready soon.', correct: false },
   ];
-  const answered = picked !== null;
-  const got = answered && options[picked].correct;
+  const misses = wrong.length;
+  const basePts = misses === 0 ? 25 : misses === 1 ? 15 : 5;
+  const bonus = spin.idx !== null ? WHEEL[spin.idx] : null;
+  const totalPts = basePts + (bonus ? bonus.pts : 0);
+  const choose = (i) => {
+    if (done || wrong.includes(i)) return;
+    if (options[i].correct) { setDone(true); return; }
+    const next = [...wrong, i];
+    setWrong(next);
+    if (next.length >= 2) setDone(true); // second miss: show the answer
+  };
 
   return (
     <div style={{
@@ -121,62 +195,63 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             {/* options */}
             <div style={{ padding: '16px 20px 6px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {options.map((opt, i) => {
-                const isPicked = picked === i;
-                const showState = answered && (isPicked || opt.correct);
-                const bg = showState
-                  ? (opt.correct ? `${theme.accent2}1a` : `${theme.priority}1a`)
-                  : theme.surface;
-                const borderColor = showState
-                  ? (opt.correct ? theme.accent2 : theme.priority)
-                  : theme.hairline;
-                const fg = showState && opt.correct ? theme.accent2
-                         : showState && isPicked ? theme.priority
-                         : theme.ink;
+                const isWrong = wrong.includes(i);
+                const isRight = done && opt.correct;
+                const showState = isWrong || isRight;
+                const bg = isRight ? `${theme.accent2}1a` : isWrong ? `${theme.priority}1a` : theme.surface;
+                const borderColor = isRight ? theme.accent2 : isWrong ? theme.priority : theme.hairline;
+                const fg = isRight ? theme.accent2 : isWrong ? theme.priority : theme.ink;
                 return (
-                  <button key={opt.k} onClick={() => !answered && setPicked(i)}
-                    disabled={answered}
+                  <button key={opt.k} onClick={() => choose(i)}
+                    disabled={done || isWrong}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 12,
                       padding: '13px 14px', borderRadius: 12,
                       background: bg, border: `1.5px solid ${borderColor}`,
                       color: fg, fontFamily: theme.bodyFont,
                       fontSize: 14.5, fontWeight: 500, textAlign: 'left',
-                      cursor: answered ? 'default' : 'pointer',
+                      cursor: done || isWrong ? 'default' : 'pointer',
+                      opacity: isWrong ? 0.75 : 1,
                       transition: 'all 0.2s',
                     }}>
                     <div style={{
                       width: 26, height: 26, borderRadius: 13, flexShrink: 0,
-                      background: showState
-                        ? (opt.correct ? theme.accent2 : isPicked ? theme.priority : theme.chipBg)
-                        : theme.chipBg,
-                      color: showState && (opt.correct || isPicked) ? '#fff' : theme.ink,
+                      background: isRight ? theme.accent2 : isWrong ? theme.priority : theme.chipBg,
+                      color: showState ? '#fff' : theme.ink,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 12, fontWeight: 700,
                     }}>{opt.k}</div>
                     <div style={{ flex: 1 }}>{opt.label}</div>
-                    {showState && opt.correct && <Icon name="check" size={18} color={theme.accent2} strokeWidth={2.8}/>}
-                    {showState && isPicked && !opt.correct && (
-                      <div style={{ fontSize: 14, color: theme.priority, fontWeight: 700 }}>✕</div>
-                    )}
+                    {isRight && <Icon name="check" size={18} color={theme.accent2} strokeWidth={2.8}/>}
+                    {isWrong && <div style={{ fontSize: 14, color: theme.priority, fontWeight: 700 }}>✕</div>}
                   </button>
                 );
               })}
             </div>
 
             {/* feedback row */}
-            {answered && (
+            {(misses > 0 || done) && (
               <div style={{
                 margin: '10px 20px 0', padding: '12px 14px', borderRadius: 12,
-                background: got ? `${theme.accent2}14` : `${theme.priority}12`,
-                border: `1px solid ${got ? theme.accent2 : theme.priority}44`,
+                background: done && misses < 2 ? `${theme.accent2}14` : `${theme.priority}12`,
+                border: `1px solid ${done && misses < 2 ? theme.accent2 : theme.priority}44`,
                 fontFamily: theme.bodyFont, fontSize: 13.5,
                 color: theme.ink, lineHeight: 1.4,
               }}>
-                {got ? (
+                {!done && (
+                  <><b style={{ color: theme.priority }}>Not quite.</b> Hint: a guest who flew overnight wants a yes and a time, not a policy.
+                    Try again for 15 points.</>
+                )}
+                {done && misses === 0 && (
                   <><b style={{ color: theme.accent2 }}>Well done. That was so Modon.</b><br/>
                     You said yes, owned the next step and gave a time you can keep. That is &ldquo;The answer is yes. What&rsquo;s next?&rdquo; and &ldquo;Every promise gets a deadline.&rdquo;</>
-                ) : (
-                  <><b style={{ color: theme.priority }}>Not quite.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep.</>
+                )}
+                {done && misses === 1 && (
+                  <><b style={{ color: theme.accent2 }}>Got it.</b> Yes, then the next step, then a time you will keep. 15 points this time. First try earns 25.</>
+                )}
+                {done && misses >= 2 && (
+                  <><b style={{ color: theme.priority }}>That one was tricky.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep.
+                    You still earn 5 points, and the wheel is yours to spin.</>
                 )}
               </div>
             )}
@@ -189,20 +264,53 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                 color: theme.ink, fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
                 cursor: 'pointer',
               }}>Close</button>
-              <button onClick={() => answered && onStageChange('complete')}
-                disabled={!answered}
+              <button onClick={() => done && onStageChange('spin')}
+                disabled={!done}
                 style={{
                   flex: 2, padding: '13px 16px', borderRadius: 14, border: 'none',
-                  background: answered ? theme.accent : theme.chipBg,
-                  color: answered ? '#fff' : theme.inkMuted,
+                  background: done ? theme.accent : theme.chipBg,
+                  color: done ? '#fff' : theme.inkMuted,
                   fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
-                  cursor: answered ? 'pointer' : 'default',
+                  cursor: done ? 'pointer' : 'default',
                   transition: 'all 0.2s',
                 }}>
-                {answered ? 'Collect reward →' : 'Pick an answer'}
+                {done ? 'Spin the wheel →' : misses ? 'Try another answer' : 'Pick an answer'}
               </button>
             </div>
           </>
+        )}
+
+        {stage === 'spin' && (
+          <div style={{ padding: '18px 24px 26px', textAlign: 'center' }}>
+            <div style={{
+              fontSize: 11, color: theme.accent, letterSpacing: 1, fontWeight: 700,
+              fontFamily: theme.bodyFont, marginBottom: 6,
+            }}>BONUS SPIN</div>
+            <div style={{
+              fontFamily: theme.headerFont, fontSize: 22, fontWeight: 600, color: theme.ink,
+              letterSpacing: -0.3, marginBottom: 14,
+            }}>{spin.phase === 'done' ? (bonus.pts ? `You won ${bonus.label} points` : `You won ${bonus.prize}`) : 'Spin for a reward'}</div>
+
+            <RewardWheel theme={theme} rot={spin.rot}/>
+
+            <div style={{ minHeight: 44, margin: '10px 0 14px', fontFamily: theme.bodyFont, fontSize: 13.5, color: theme.inkMuted, lineHeight: 1.45 }}>
+              {spin.phase === 'idle' && 'Points, instant prizes and double-point boosts. One spin per challenge.'}
+              {spin.phase === 'spinning' && 'Spinning…'}
+              {spin.phase === 'done' && (bonus.pts
+                ? <>Added to your {basePts} challenge points. <b style={{ color: theme.ink }}>+{totalPts} in total.</b></>
+                : <>Saved to your rewards, with your <b style={{ color: theme.ink }}>{basePts} challenge points</b>.</>)}
+            </div>
+
+            <button onClick={() => spin.phase === 'idle' ? startSpin() : spin.phase === 'done' && onStageChange('complete')}
+              disabled={spin.phase === 'spinning'}
+              style={{
+                width: '100%', padding: '14px', borderRadius: 14, border: 'none',
+                background: spin.phase === 'spinning' ? theme.chipBg : theme.accent,
+                color: spin.phase === 'spinning' ? theme.inkMuted : '#fff',
+                fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
+                cursor: spin.phase === 'spinning' ? 'default' : 'pointer',
+              }}>{spin.phase === 'idle' ? 'Spin' : spin.phase === 'spinning' ? 'Spinning…' : 'Collect reward →'}</button>
+          </div>
         )}
 
         {stage === 'complete' && (
@@ -240,8 +348,10 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
               fontSize: 15, color: theme.inkMuted, lineHeight: 1.5, marginBottom: 20,
               fontFamily: theme.bodyFont, textWrap: 'pretty',
             }}>
-              You unlocked the <b style={{ color: theme.ink }}>Answer Is Yes</b> badge and
-              <b style={{ color: theme.ink }}> +25 points</b>. New challenge drops every Monday.
+              {misses === 0 && <>You unlocked the <b style={{ color: theme.ink }}>Answer Is Yes</b> badge and </>}
+              {misses > 0 && <>You earned </>}
+              <b style={{ color: theme.ink }}>+{totalPts} points</b>
+              {bonus && bonus.prize && <>, plus <b style={{ color: theme.ink }}>{bonus.prize}</b></>}. New challenge drops every Monday.
             </div>
 
             <div style={{
@@ -251,7 +361,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             }}>
               <div style={{ flex: 1, textAlign: 'center' }}>
                 <div style={{ fontSize: 11, color: theme.inkMuted, fontFamily: theme.bodyFont, marginBottom: 2 }}>POINTS</div>
-                <div style={{ fontFamily: theme.headerFont, fontSize: 20, fontWeight: 600, color: theme.ink }}>+25</div>
+                <div style={{ fontFamily: theme.headerFont, fontSize: 20, fontWeight: 600, color: theme.ink }}>+{totalPts}</div>
               </div>
               <div style={{ width: 1, background: theme.hairline }}/>
               <div style={{ flex: 1, textAlign: 'center' }}>
