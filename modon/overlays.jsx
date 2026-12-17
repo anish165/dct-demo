@@ -138,6 +138,12 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
     }
   }, [show, stage]);
   React.useEffect(() => () => clearTimeout(timer.current), []);
+  // once the quiz is answered, let the feedback read for a moment, then bring up the wheel on its own
+  React.useEffect(() => {
+    if (!(show && stage === 'playing' && done)) return;
+    const t = setTimeout(() => onStageChange('spin'), 1600);
+    return () => clearTimeout(t);
+  }, [show, stage, done]);
   if (!show) return null;
 
   const startSpin = () => {
@@ -305,7 +311,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                   cursor: done ? 'pointer' : 'default',
                   transition: 'all 0.2s',
                 }}>
-                {done ? 'Spin the wheel →' : misses ? 'Try another answer' : 'Pick an answer'}
+                {done ? 'Spinning up your reward…' : misses ? 'Try another answer' : 'Pick an answer'}
               </button>
             </div>
           </>
