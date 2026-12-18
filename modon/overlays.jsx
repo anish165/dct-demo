@@ -138,6 +138,18 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
     }
   }, [show, stage]);
   React.useEffect(() => () => clearTimeout(timer.current), []);
+  // right answer: let the feedback read for a moment, then bring up the wheel on its own
+  React.useEffect(() => {
+    if (!(show && stage === 'playing' && done && wrong.length < 2)) return;
+    const t = setTimeout(() => onStageChange('spin'), 1300);
+    return () => clearTimeout(t);
+  }, [show, stage, done]);
+  // the wheel spins by itself as soon as it opens
+  React.useEffect(() => {
+    if (!(show && stage === 'spin' && spin.phase === 'idle')) return;
+    const t = setTimeout(() => startSpin(), 500);
+    return () => clearTimeout(t);
+  }, [show, stage, spin.phase]);
   if (!show) return null;
 
   const startSpin = () => {
@@ -281,8 +293,8 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                   <><b style={{ color: theme.accent2 }}>Got it.</b> Yes, then the next step, then a time you will keep. 15 points this time. First try earns 25.</>
                 )}
                 {done && misses >= 2 && (
-                  <><b style={{ color: theme.priority }}>That one was tricky.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep.
-                    You still earn 5 points, and the wheel is yours to spin.</>
+                  <><b style={{ color: theme.priority }}>Not quite.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep.
+                    You still earn 5 points. Get the next one right for a chance at the wheel.</>
                 )}
               </div>
             )}
@@ -295,7 +307,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                 color: theme.ink, fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
                 cursor: 'pointer',
               }}>Close</button>
-              <button onClick={() => done && onStageChange('spin')}
+              <button onClick={() => done && onStageChange(misses >= 2 ? 'complete' : 'spin')}
                 disabled={!done}
                 style={{
                   flex: 2, padding: '13px 16px', borderRadius: 14, border: 'none',
@@ -305,7 +317,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                   cursor: done ? 'pointer' : 'default',
                   transition: 'all 0.2s',
                 }}>
-                {done ? 'Spin the wheel →' : misses ? 'Try another answer' : 'Pick an answer'}
+                {done ? 'Continue →' : misses ? 'Try another answer' : 'Pick an answer'}
               </button>
             </div>
           </>
@@ -321,13 +333,13 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             <div style={{
               fontFamily: theme.headerFont, fontSize: 22, fontWeight: 600, color: theme.ink,
               letterSpacing: -0.3, marginBottom: 14,
-            }}>{spin.phase === 'done' ? 'Congratulations!' : 'Spin for a reward'}</div>
+            }}>{spin.phase === 'done' ? 'Congratulations!' : 'Right answer. Here comes your reward'}</div>
 
             <RewardWheel theme={theme} rot={spin.rot} win={spin.phase === 'done' ? spin.idx : null}/>
 
             {spin.phase !== 'done' && (
               <div style={{ minHeight: 44, margin: '10px 0 14px', fontFamily: theme.bodyFont, fontSize: 13.5, color: theme.inkMuted, lineHeight: 1.45 }}>
-                {spin.phase === 'idle' ? 'Points, instant prizes and double-point boosts. One spin per challenge.' : 'Spinning…'}
+                Points, instant prizes and double-point boosts.
               </div>
             )}
             {spin.phase === 'done' && (
@@ -347,15 +359,15 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
               </div>
             )}
 
-            <button onClick={() => spin.phase === 'idle' ? startSpin() : spin.phase === 'done' && onStageChange('complete')}
-              disabled={spin.phase === 'spinning'}
+            <button onClick={() => spin.phase === 'done' && onStageChange('complete')}
+              disabled={spin.phase !== 'done'}
               style={{
                 width: '100%', padding: '14px', borderRadius: 14, border: 'none',
-                background: spin.phase === 'spinning' ? theme.chipBg : theme.accent,
-                color: spin.phase === 'spinning' ? theme.inkMuted : '#fff',
+                background: spin.phase !== 'done' ? theme.chipBg : theme.accent,
+                color: spin.phase !== 'done' ? theme.inkMuted : '#fff',
                 fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
-                cursor: spin.phase === 'spinning' ? 'default' : 'pointer',
-              }}>{spin.phase === 'idle' ? 'Spin' : spin.phase === 'spinning' ? 'Spinning…' : 'Collect reward →'}</button>
+                cursor: spin.phase !== 'done' ? 'default' : 'pointer',
+              }}>{spin.phase !== 'done' ? 'Spinning…' : 'Collect reward →'}</button>
           </div>
         )}
 
