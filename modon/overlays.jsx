@@ -58,6 +58,8 @@ const WHEEL = [
   { label: '+50', sub: 'points', pts: 50, w: 6 },
 ];
 const SPIN_MS = 4200;
+// Bonus wheel after a right answer. Off by default: the weekly challenge is question, answer, points.
+const SPIN_WHEEL_ENABLED = false;
 
 function RewardWheel({ theme, rot, win }) {
   const c = 120, r = 112, n = WHEEL.length, step = 360 / n;
@@ -140,7 +142,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
   React.useEffect(() => () => clearTimeout(timer.current), []);
   // right answer: let the feedback read for a moment, then bring up the wheel on its own
   React.useEffect(() => {
-    if (!(show && stage === 'playing' && done && wrong.length < 2)) return;
+    if (!(SPIN_WHEEL_ENABLED && show && stage === 'playing' && done && wrong.length === 0)) return;
     const t = setTimeout(() => onStageChange('spin'), 1300);
     return () => clearTimeout(t);
   }, [show, stage, done]);
@@ -168,15 +170,14 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
     { k: 'D', label: 'I will try my best to get it ready soon.', correct: false },
   ];
   const misses = wrong.length;
-  const basePts = misses === 0 ? 25 : misses === 1 ? 15 : 5;
+  const basePts = misses === 0 ? 25 : 5;
   const bonus = spin.idx !== null ? WHEEL[spin.idx] : null;
   const totalPts = basePts + (bonus ? bonus.pts : 0);
   const choose = (i) => {
     if (done || wrong.includes(i)) return;
     if (options[i].correct) { setDone(true); return; }
-    const next = [...wrong, i];
-    setWrong(next);
-    if (next.length >= 2) setDone(true); // second miss: show the answer
+    setWrong([i]);
+    setDone(true); // one pick per challenge: a miss shows the answer and still earns points
   };
 
   return (
@@ -273,28 +274,19 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             </div>
 
             {/* feedback row */}
-            {(misses > 0 || done) && (
+            {done && (
               <div style={{
                 margin: '10px 20px 0', padding: '12px 14px', borderRadius: 12,
-                background: done && misses < 2 ? `${theme.accent2}14` : `${theme.priority}12`,
-                border: `1px solid ${done && misses < 2 ? theme.accent2 : theme.priority}44`,
+                background: misses === 0 ? `${theme.accent2}14` : `${theme.priority}12`,
+                border: `1px solid ${misses === 0 ? theme.accent2 : theme.priority}44`,
                 fontFamily: theme.bodyFont, fontSize: 13.5,
                 color: theme.ink, lineHeight: 1.4,
               }}>
-                {!done && (
-                  <><b style={{ color: theme.priority }}>Not quite.</b> Hint: a guest who flew overnight wants a yes and a time, not a policy.
-                    Try again for 15 points.</>
-                )}
-                {done && misses === 0 && (
+                {misses === 0 ? (
                   <><b style={{ color: theme.accent2 }}>Well done. That was so Modon.</b><br/>
                     You said yes, owned the next step and gave a time you can keep. That is &ldquo;The answer is yes. What&rsquo;s next?&rdquo; and &ldquo;Every promise gets a deadline.&rdquo;</>
-                )}
-                {done && misses === 1 && (
-                  <><b style={{ color: theme.accent2 }}>Got it.</b> Yes, then the next step, then a time you will keep. 15 points this time. First try earns 25.</>
-                )}
-                {done && misses >= 2 && (
-                  <><b style={{ color: theme.priority }}>Not quite.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep.
-                    You still earn 5 points. Get the next one right for a chance at the wheel.</>
+                ) : (
+                  <><b style={{ color: theme.priority }}>Not quite.</b> The Modon answer is <b>B</b>: start with yes, own the next step, and give a time you will keep. You still earn 5 points.</>
                 )}
               </div>
             )}
@@ -307,7 +299,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                 color: theme.ink, fontSize: 15, fontWeight: 600, fontFamily: theme.bodyFont,
                 cursor: 'pointer',
               }}>Close</button>
-              <button onClick={() => done && onStageChange(misses >= 2 ? 'complete' : 'spin')}
+              <button onClick={() => done && onStageChange(SPIN_WHEEL_ENABLED && misses === 0 ? 'spin' : 'complete')}
                 disabled={!done}
                 style={{
                   flex: 2, padding: '13px 16px', borderRadius: 14, border: 'none',
@@ -317,7 +309,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
                   cursor: done ? 'pointer' : 'default',
                   transition: 'all 0.2s',
                 }}>
-                {done ? 'Continue →' : misses ? 'Try another answer' : 'Pick an answer'}
+                {done ? 'Collect points →' : 'Pick an answer'}
               </button>
             </div>
           </>
@@ -400,7 +392,7 @@ function LessonModal({ theme, show, stage, onStageChange, onClose }) {
             <div style={{
               fontFamily: theme.headerFont, fontSize: 24, fontWeight: 600,
               color: theme.ink, letterSpacing: -0.4, lineHeight: 1.2, marginBottom: 8,
-            }}>That was so Modon</div>
+            }}>{misses === 0 ? 'That was so Modon' : 'Good effort'}</div>
 
             <div style={{
               fontSize: 15, color: theme.inkMuted, lineHeight: 1.5, marginBottom: 20,

@@ -162,7 +162,7 @@ function WeeklyQuizBanner({ theme, onNav }) {
           <div style={{ flex: 1 }}/>
           <div style={{
             fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: theme.bodyFont,
-          }}>Chance to win</div>
+          }}>25 pts</div>
         </div>
 
         <div style={{
@@ -172,7 +172,7 @@ function WeeklyQuizBanner({ theme, onNav }) {
         <div style={{
           fontSize: 13, color: 'rgba(255,255,255,0.75)',
           fontFamily: theme.bodyFont, marginBottom: 14, lineHeight: 1.4,
-        }}>5 scenarios · The Modon Code · climb the leaderboard</div>
+        }}>1 question · The Modon Code · climb the leaderboard</div>
 
         {/* participants + CTA */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

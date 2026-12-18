@@ -203,7 +203,7 @@ function LessonCard({ item, theme, onStart }) {
             <Icon name="play" size={11} color="#fff"/> Take the challenge · {item.duration}
           </div>
           <div style={{ fontSize: 12, color: theme.inkMuted, fontFamily: theme.bodyFont }}>
-            <b style={{ color: theme.ink }}>Chance to win</b>
+            <b style={{ color: theme.ink }}>+{item.reward.points} pts</b> · +{item.reward.xp} XP
           </div>
         </div>
       </div>
