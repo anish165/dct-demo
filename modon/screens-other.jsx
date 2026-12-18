@@ -450,7 +450,7 @@ function LearningScreen({ theme, persona, onOpenLesson, isNewUser }) {
         <div style={{
           fontFamily: theme.headerFont, fontSize: 15, fontWeight: 600,
           color: theme.ink, letterSpacing: -0.1,
-        }}>Quick refresher · 1 min</div>
+        }}>Weekly Modon Challenge</div>
       </div>
       <div onClick={onOpenLesson} style={{
         margin: '0 16px', borderRadius: 16, overflow: 'hidden', cursor: 'pointer',
@@ -458,19 +458,19 @@ function LearningScreen({ theme, persona, onOpenLesson, isNewUser }) {
         color: '#fff', padding: '16px',
       }}>
         <div style={{ fontSize: 11, opacity: 0.8, letterSpacing: 0.5, marginBottom: 6, fontFamily: theme.bodyFont }}>
-          HOSPITALITY REFRESHER
+          ONE QUESTION · 25 PTS
         </div>
         <div style={{
           fontFamily: theme.headerFont, fontSize: 17, fontWeight: 600,
           letterSpacing: -0.2, lineHeight: 1.25, marginBottom: 12,
-        }}>Service recovery in three steps: listen, own it, close the loop</div>
+        }}>A guest asks for a room that is not ready. What do you say?</div>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
           padding: '8px 14px', borderRadius: 99,
           background: 'rgba(255,255,255,0.22)', fontSize: 12, fontWeight: 600,
           fontFamily: theme.bodyFont,
         }}>
-          <Icon name="play" size={10} color="#fff"/> Take the quiz · chance to win
+          <Icon name="play" size={10} color="#fff"/> Answer today&rsquo;s question
         </div>
       </div>
 
